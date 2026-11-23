@@ -11,6 +11,9 @@ const TambahTempat = lazy(() => import('./pages/TambahTempat'))
 const EditTempat = lazy(() => import('./pages/EditTempat'))
 const KontribusiSaya = lazy(() => import('./pages/KontribusiSaya'))
 const ModerasiAdmin = lazy(() => import('./pages/ModerasiAdmin'))
+const LaporkanTempat = lazy(() => import('./pages/LaporkanTempat'))
+const LaporanSaya = lazy(() => import('./pages/LaporanSaya'))
+const LaporanAdmin = lazy(() => import('./pages/LaporanAdmin'))
 const FavoritList = lazy(() => import('./pages/FavoritList'))
 const LupaPassword = lazy(() => import('./pages/LupaPassword'))
 const KategoriList = lazy(() => import('./pages/KategoriList'))
@@ -75,6 +78,30 @@ export default function App() {
               }
             />
             <Route path="tempat/:id" element={<TempatDetail />} />
+            <Route
+              path="tempat/:id/lapor"
+              element={
+                <ProtectedRoute>
+                  <LaporkanTempat />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="laporan-saya"
+              element={
+                <ProtectedRoute>
+                  <LaporanSaya />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="admin/laporan"
+              element={
+                <ProtectedRoute requireAdmin>
+                  <LaporanAdmin />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="kontribusi-saya"
               element={

@@ -298,4 +298,77 @@ describe('RasaAtlas API', { skip: !adaDatabase && 'DATABASE_URL belum diset' }, 
     assert.ok(list.body.data.length > 0)
     assert.equal(list.body.data[0].komentar, 'Sangat lezat dan porsi banyak!')
   })
+
+  test('alur laporan: kirim, cegah duplikat, lalu verifikasi admin', async () => {
+    const alamatBaru = 'Jl. Uji Pindah No. 9, Semarang Tengah'
+    const lapor = await panggil('/laporan', {
+      method: 'POST',
+      bearer: token,
+      body: {
+        tempat_id: tempatId,
+        jenis: 'pindah',
+        deskripsi: 'Warung ini pindah ke Jl. Uji Pindah sejak bulan lalu.',
+        alamat_baru: alamatBaru,
+        lat_baru: -6.99,
+        lng_baru: 110.42,
+      },
+    })
+    assert.equal(lapor.status, 201)
+    assert.equal(lapor.body.data.status, 'pending')
+    assert.equal(lapor.body.data.jenis, 'pindah')
+    const laporanId = lapor.body.data.id
+
+    const duplikat = await panggil('/laporan', {
+      method: 'POST',
+      bearer: token,
+      body: {
+        tempat_id: tempatId,
+        jenis: 'pindah',
+        deskripsi: 'Laporan kedua untuk tempat dan jenis yang sama.',
+        alamat_baru: alamatBaru,
+      },
+    })
+    assert.equal(duplikat.status, 409)
+    assert.equal(duplikat.body.error.code, 'DUPLICATE')
+
+    const saya = await panggil('/laporan/saya', { bearer: token })
+    assert.equal(saya.status, 200)
+    assert.ok(saya.body.data.some((l) => l.id === laporanId))
+
+    const ditolak = await panggil('/laporan', { bearer: token })
+    assert.equal(ditolak.status, 403)
+
+    // Angkat akun uji menjadi admin untuk menguji verifikasi.
+    await query("UPDATE users SET role = 'admin' WHERE id = $1", [userId])
+    const loginAdmin = await panggil('/auth/login', {
+      method: 'POST',
+      body: { email: emailUji, password: 'rahasia123' },
+    })
+    const adminToken = loginAdmin.body.token
+
+    const antrean = await panggil('/laporan?status=pending', { bearer: adminToken })
+    assert.equal(antrean.status, 200)
+    assert.ok(antrean.body.data.some((l) => l.id === laporanId))
+
+    const verifikasi = await panggil(`/laporan/${laporanId}/verifikasi`, {
+      method: 'PATCH',
+      bearer: adminToken,
+      body: {
+        status: 'approved',
+        tindakan: 'alamat_diperbarui',
+        catatan_admin: 'Sudah dicek di lapangan, alamat baru benar.',
+      },
+    })
+    assert.equal(verifikasi.status, 200)
+    assert.equal(verifikasi.body.data.status, 'approved')
+    assert.equal(verifikasi.body.data.tindakan, 'alamat_diperbarui')
+
+    const tempatUpdate = await panggil(`/tempat/${tempatId}`)
+    assert.equal(tempatUpdate.body.data.alamat, alamatBaru)
+    assert.equal(tempatUpdate.body.data.lat, -6.99)
+    assert.equal(tempatUpdate.body.data.lng, 110.42)
+
+    const riwayat = await panggil('/laporan/saya', { bearer: token })
+    assert.equal(riwayat.body.data.find((l) => l.id === laporanId).status, 'approved')
+  })
 })

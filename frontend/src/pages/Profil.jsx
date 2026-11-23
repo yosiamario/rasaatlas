@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Download,
+  Flag,
   Globe,
   Heart,
   KeyRound,
@@ -245,6 +246,14 @@ export default function Profil() {
               </div>
             </Link>
 
+            <Link to="/laporan-saya" className="quick-nav-card">
+              <Flag aria-hidden="true" />
+              <div>
+                <strong>Laporan Saya</strong>
+                <span>Pantau laporan tutup, pindah, atau klaim usaha</span>
+              </div>
+            </Link>
+
             <Link to="/favorit" className="quick-nav-card">
               <Heart aria-hidden="true" />
               <div>
@@ -254,13 +263,22 @@ export default function Profil() {
             </Link>
 
             {user.role === 'admin' && (
-              <Link to="/admin/moderasi" className="quick-nav-card admin">
-                <ShieldCheck aria-hidden="true" />
-                <div>
-                  <strong>Moderasi Admin</strong>
-                  <span>Tinjau tempat baru kiriman pengguna</span>
-                </div>
-              </Link>
+              <>
+                <Link to="/admin/moderasi" className="quick-nav-card admin">
+                  <ShieldCheck aria-hidden="true" />
+                  <div>
+                    <strong>Moderasi Admin</strong>
+                    <span>Tinjau tempat baru kiriman pengguna</span>
+                  </div>
+                </Link>
+                <Link to="/admin/laporan" className="quick-nav-card admin">
+                  <Flag aria-hidden="true" />
+                  <div>
+                    <strong>Verifikasi Laporan</strong>
+                    <span>Cocokkan laporan pengguna dengan fakta lapangan</span>
+                  </div>
+                </Link>
+              </>
             )}
           </div>
         </div>

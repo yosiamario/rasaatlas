@@ -1,4 +1,4 @@
-/** Render ikon PWA dari public/icons/logo.svg memakai sharp. */
+/** Render ikon PWA dari public/icons/logo-baru.svg memakai sharp. */
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,7 +7,7 @@ import sharp from 'sharp'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const publicDir = join(__dirname, '../public')
 const iconDir = join(publicDir, 'icons')
-const svg = await readFile(join(iconDir, 'logo.svg'))
+const svg = await readFile(join(iconDir, 'logo-baru.svg'))
 
 const jobs = [
   { file: 'icon-192.png', size: 192 },

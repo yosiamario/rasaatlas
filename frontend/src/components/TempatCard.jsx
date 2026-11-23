@@ -36,6 +36,10 @@ export default function TempatCard({ tempat, priority = false, distance = null }
           {tempat.kategori || 'Tidak diketahui'}
         </span>
 
+        {tempat.status === 'tutup' && (
+          <span className="place-closed-tag">Tutup permanen</span>
+        )}
+
         {/* Tombol Favorit / Bookmark */}
         <button
           type="button"
@@ -65,9 +69,12 @@ export default function TempatCard({ tempat, priority = false, distance = null }
           <h3 className="place-title">{tempat.nama || 'Tidak diketahui'}</h3>
 
           {/* Status Buka Sekarang */}
-          <span className={`status-pill ${statusBuka.statusClass}`} title={statusBuka.note}>
+          <span
+            className={`status-pill ${tempat.status === 'tutup' ? 'closed' : statusBuka.statusClass}`}
+            title={statusBuka.note}
+          >
             <span className="status-dot" />
-            {statusBuka.label}
+            {tempat.status === 'tutup' ? 'Tutup permanen' : statusBuka.label}
           </span>
         </div>
 

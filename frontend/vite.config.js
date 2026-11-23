@@ -10,6 +10,7 @@ export default defineConfig({
       includeAssets: [
         'icons/favicon-32.png',
         'icons/apple-touch-icon.png',
+        'icons/logo-baru.svg',
         'icons/logo.svg',
         'fonts/*.woff2',
         'screenshots/*.png',

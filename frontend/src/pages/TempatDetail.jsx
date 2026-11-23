@@ -9,6 +9,7 @@ import {
   Clock,
   Edit3,
   ExternalLink,
+  Flag,
   Heart,
   MapPin,
   Navigation,
@@ -202,6 +203,19 @@ export default function TempatDetail() {
           </div>
         )}
 
+        {tempat.status === 'tutup' && (
+          <div className="moderasi-banner rejected" role="status">
+            <AlertTriangle aria-hidden="true" />
+            <div>
+              <strong>Tempat tutup permanen</strong>
+              <span>
+                Laporan ini sudah diverifikasi pengelola sesuai fakta lapangan. Tempat ini tidak
+                beroperasi lagi — cek tempat serupa di bawah untuk alternatif.
+              </span>
+            </div>
+          </div>
+        )}
+
         <div className="detail-hero">
           <img src={fotoUrl(tempat.foto_url)} alt={`Ilustrasi hidangan di ${tempat.nama}`} />
           <div className="detail-hero-content">
@@ -211,9 +225,9 @@ export default function TempatDetail() {
               </span>
 
               {/* Status Buka Sekarang */}
-              <span className={`status-pill ${statusBuka.statusClass}`}>
+              <span className={`status-pill ${tempat.status === 'tutup' ? 'closed' : statusBuka.statusClass}`}>
                 <span className="status-dot" />
-                {statusBuka.label}
+                {tempat.status === 'tutup' ? 'Tutup permanen' : statusBuka.label}
               </span>
 
               {tempat.rating > 0 ? (
@@ -258,6 +272,16 @@ export default function TempatDetail() {
                 <strong>{tempat.kategori || 'Tidak diketahui'}</strong>
               </div>
             </div>
+
+            {tempat.menu && (
+              <div className="menu-card">
+                <h3>
+                  <UtensilsCrossed aria-hidden="true" /> Menu & dagangan
+                </h3>
+                <p>{tempat.menu}</p>
+                <small>Diperbarui dari laporan pengguna yang sudah diverifikasi pengelola.</small>
+              </div>
+            )}
 
             <div className="fact" style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               <MapPin aria-hidden="true" style={{ flex: '0 0 auto', marginTop: 2 }} />
@@ -317,7 +341,16 @@ export default function TempatDetail() {
                 <a className="btn btn-soft btn-sm" href={gmaps} target="_blank" rel="noreferrer">
                   <MapPin aria-hidden="true" /> Rute
                 </a>
+                <Link
+                  className="btn btn-ghost btn-sm"
+                  to={`/tempat/${tempat.slug || tempat.id}/lapor`}
+                >
+                  <Flag aria-hidden="true" /> Laporkan tempat
+                </Link>
               </div>
+              <p className="muted" style={{ fontSize: 11.5, marginTop: 10 }}>
+                Data tidak sesuai? Bantu kami memperbarui lewat tombol laporan.
+              </p>
 
               {terkait.length > 0 && (
                 <>

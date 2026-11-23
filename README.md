@@ -21,6 +21,13 @@ tetap terbuka saat offline.
   Detail Kategori, Profil/About — ditambah halaman Masuk, Daftar, dan 404.
 - **Pencarian & filter** berdasarkan kata kunci, kategori, dan urutan (rating, harga, nama).
 - **Peta Leaflet** di halaman detail + tautan rute ke Google Maps.
+- **Laporan tempat**: pengguna masuk bisa melaporkan tempat **tutup permanen**, **pindah
+  alamat** (lengkap dengan titik peta baru), **klaim usaha sendiri**, **menu/item baru**,
+  atau **informasi lain** — dengan foto bukti opsional.
+- **Verifikasi admin**: panel admin menerima laporan, mencocokkannya dengan fakta lapangan
+  (tautan Google Maps), lalu memilih tindakan. Hasil verifikasi langsung diterapkan ke data
+  tempat: ditandai tutup permanen, alamat/titik diperbarui, menu ditambahkan, atau akun
+  pelapor menjadi pemilik terverifikasi.
 - **PWA**: manifest, ikon 192/512/maskable, service worker (Workbox), install prompt,
   dan halaman yang tetap bisa dibuka offline.
 - **Status loading / error / data kosong** di semua halaman, dengan retry.
@@ -41,9 +48,11 @@ Semua tangkapan layar ada di [`docs/screenshots/`](docs/screenshots/) (desktop 1
 dan ponsel 390px), termasuk halaman detail, kategori, masuk, daftar, serta alur
 kontribusi tempat (`15`–`20`).
 
-**Logo:** siluet **Lawang Sewu** Semarang (dua menara berkubah oranye) yang menyatu
-dengan **mangkuk beruap** sebagai simbol kuliner. Sumbernya `frontend/public/icons/logo.svg`;
-ikon PWA, favicon, dan apple-touch-icon dibuat ulang dengan `npm run icons`.
+**Logo:** konsep baru dari awal — sebuah **penanda lokasi atlas** berwarna emas dengan
+**titik di tengahnya**, dilingkari jalur putus-putus seperti rute peta.
+Bentuknya besar dan sederhana agar tetap jelas di ukuran 40px. Sumber: `frontend/public/icons/logo-baru.svg`
+(dipakai header, favicon, boot screen, dan fallback ke `logo.svg`). Ikon PWA,
+apple-touch-icon, dan maskable ikon dibuat ulang dari logo baru dengan `npm run icons`.
 
 ---
 
@@ -77,15 +86,16 @@ rasaatlas/
 │   │   ├── migrate.js       runner migrasi (`schema_migrations`)
 │   │   ├── seed.js          impor data awal
 │   │   ├── mappers.js       normalisasi field (default "Tidak diketahui")
-│   │   ├── routes/          tempat.js, kategori.js, auth.js
+│   │   ├── routes/          tempat.js, kategori.js, auth.js, laporan.js
 │   │   └── middleware/      requireAuth (JWT)
 │   └── package.json
 ├── frontend/                React + Vite + PWA
 │   ├── public/images/       24 foto tempat + placeholder
 │   ├── src/
 │   │   ├── pages/           Beranda, TempatList, TempatDetail, TambahTempat,
-│   │   │                    KategoriList, KategoriDetail, Profil, Login,
-│   │   │                    Register, NotFound
+│   │   │                    LaporkanTempat, LaporanSaya, LaporanAdmin,
+│   │   │                    KontribusiSaya, ModerasiAdmin, KategoriList,
+│   │   │                    KategoriDetail, Profil, Login, Register, NotFound
 │   │   ├── components/      Layout, BottomNav, TempatCard, LeafletMap, dll.
 │   │   ├── context/         AuthContext
 │   │   ├── hooks/           useApi, useOnline, useInstallPrompt, useDebouncedValue
@@ -179,6 +189,11 @@ Base URL lokal: `http://localhost:4000`
 | GET | `/kategori` | Semua kategori + jumlah tempat + foto sampel |
 | GET | `/kategori/:id/tempat` | Tempat dalam kategori (id atau slug) |
 | GET | `/kategori/:id` | Detail satu kategori |
+| GET | `/laporan/saya` | Riwayat laporan milik pengguna yang masuk |
+| POST | `/laporan` | Kirim laporan tempat (Bearer token) |
+| GET | `/laporan` | Semua laporan untuk admin (filter `status`, `jenis`, `tempat_id`, `q`) |
+| GET | `/laporan/:id` | Detail laporan (pelapor atau admin) |
+| PATCH | `/laporan/:id/verifikasi` | Admin menyetujui/menolak + memilih tindakan (Bearer token admin) |
 | POST | `/auth/register` | Daftar akun baru → `{ token, user }` |
 | POST | `/auth/login` | Masuk → `{ token, user }` |
 | GET | `/auth/me` | Profil akun aktif (Bearer token) |
@@ -248,6 +263,42 @@ koordinat), sehingga UI tidak pernah menampilkan `undefined`.
 
 Koleksi Postman siap impor: **`docs/RasaAtlas.postman_collection.json`**.
 
+### Alur laporan & verifikasi
+
+`POST /laporan` (Bearer token) menerima:
+
+```json
+{
+  "tempat_id": 12,
+  "jenis": "pindah",
+  "deskripsi": "Warung pindah ke Jl. Pandanaran No. 45 sejak Maret 2026.",
+  "alamat_baru": "Jl. Pandanaran No. 45, Semarang Tengah",
+  "lat_baru": -6.9836,
+  "lng_baru": 110.4092,
+  "menu_usulan": "Soto ayam, sate telur puyuh",
+  "bukti_url": "/uploads/1760000000000-....jpg"
+}
+```
+
+`jenis`: `tutup_permanen` | `pindah` | `klaim_usaha` | `menu_baru` | `info_lain`.
+`lat_baru`/`lng_baru` wajib pasangan; `alamat_baru` wajib untuk `pindah`; `menu_usulan`
+wajib untuk `klaim_usaha`/`menu_baru`; `bukti_url` opsional (unggah dulu lewat `POST /upload`).
+Laporan ganda yang masih `pending` untuk tempat & jenis yang sama ditolak (409).
+
+`PATCH /laporan/:id/verifikasi` (admin) menerima `{ status, tindakan, catatan_admin }`.
+Status: `approved` | `rejected`. Tindakan yang tersedia:
+
+| Tindakan | Efek ke data tempat |
+| --- | --- |
+| `tidak_ada_perubahan` | Hanya menyimpan catatan verifikasi |
+| `ditandai_tutup` | `status = 'tutup'` (tetap tampil dengan label **Tutup permanen**) |
+| `alamat_diperbarui` | Alamat dan koordinat tempat diganti sesuai laporan |
+| `menu_ditambahkan` | Menu ditambahkan ke kolom `menu` tempat |
+| `pemilik_diverifikasi` | Pelapor menjadi `dibuat_oleh` (bisa mengedit tempat) + menu ditambahkan |
+
+Admin bebas memilih tindakan yang sesuai fakta lapangan, tidak harus sama dengan jenis
+laporan. Semua perubahan tercatat di `catatan_moderasi` tempat.
+
 ---
 
 ## 🗄️ Skema database
@@ -258,10 +309,15 @@ Skema lengkap ada di [`backend/db/schema.sql`](backend/db/schema.sql). Ringkasny
 kategori (id, slug, nama, ikon, deskripsi)
 
 tempat   (id, slug, nama, kategori_id → kategori.id, alamat, harga, rating,
-          deskripsi, foto_url, lat, lng, jam_buka, populer, osm_id,
-          dibuat_oleh → users.id, sumber 'kurasi'|'pengguna', created_at)
+          deskripsi, foto_url, lat, lng, jam_buka, populer, osm_id, menu,
+          dibuat_oleh → users.id, sumber 'kurasi'|'pengguna', status, created_at)
 
-users    (id, nama, email UNIQUE, password_hash, nim, bio, created_at)
+users    (id, nama, email UNIQUE, password_hash, nim, bio, role, avatar_url, created_at)
+
+laporan  (id, tempat_id → tempat.id, user_id → users.id, jenis, deskripsi,
+          alamat_baru, lat_baru, lng_baru, menu_usulan, bukti_url,
+          status 'pending'|'approved'|'rejected', catatan_admin, tindakan,
+          verified_by → users.id, verified_at, created_at)
 ```
 
 Seed ulang:
@@ -280,6 +336,8 @@ diterapkan, lalu mencatat versinya di tabel `schema_migrations`:
 | Versi | File | Isi |
 | --- | --- | --- |
 | `001_init` | `backend/db/schema.sql` | Tabel `users`, `kategori`, `tempat`, indeks, RLS |
+| `002_fitur_lengkap` | `backend/db/migrations/002_fitur_lengkap.sql` | Role/avatar admin, status tempat, favorit, ulasan, reset password |
+| `003_laporan_tempat` | `backend/db/migrations/003_laporan_tempat.sql` | Tabel `laporan`, kolom `menu`, indeks verifikasi |
 | berikutnya | `backend/db/migrations/NNN_*.sql` | Perubahan skema incremental |
 
 Menambah kolom/tabel baru cukup dengan file baru di `db/migrations/`, lihat
@@ -377,6 +435,7 @@ pengujian dilewati.
 | Baca data | `/health`, list + `meta`, detail berdasarkan slug, 404 |
 | Auth | registrasi, email ganda (409), password salah (401), `PUT /auth/me` |
 | Tambah tempat | wajib login (401), validasi nama/koordinat/kategori (400), simpan 201 dengan `sumber=pengguna`, `dibuat_oleh`, `kontributor`, rating 0, muncul di pencarian & urutan terbaru, slug unik berakhiran `-2` |
+| Laporan | kirim laporan `pindah` (201, status `pending`), cegah duplikat (409), akses admin (403 untuk user biasa), verifikasi admin (200) dan alamat/titik tempat ikut berubah |
 
 Data uji memakai email unik dan dihapus kembali di akhir, sehingga database
 tidak terisi sampah.
@@ -402,7 +461,8 @@ Alur di atas juga terdokumentasi lewat screenshot `15`–`20` di
 | --- | --- |
 | 1. Persiapan (judul, repo, tooling) | ✅ struktur repo siap; tinggal push ke GitHub |
 | 2. Data (Overpass, 24 tempat, CSV/JSON) | ✅ `scripts/raw-osm.json` + `backend/data/seed.json` |
-| 3. Backend (Express, Supabase, endpoint, CORS, deploy) | ✅ kode + migrasi + 11 uji integrasi (`npm test`); deploy mengikuti `docs/DEPLOY.md` |
+| 3. Backend (Express, Supabase, endpoint, CORS, deploy) | ✅ kode + migrasi + 16 uji integrasi (`npm test`), termasuk alur laporan & verifikasi; deploy mengikuti `docs/DEPLOY.md` |
+| 7. Laporan tempat & verifikasi admin | ✅ form laporan (tutup/pindah/klaim/menu/lain), panel verifikasi admin, dan penerapan hasil ke data tempat |
 | 4. Frontend PWA (React, router, 6 halaman, Leaflet) | ✅ termasuk login/daftar dan tambah tempat |
 | 5. Fitur PWA (manifest, service worker, HTTPS, Lighthouse) | ✅ siap; jalankan Lighthouse setelah deploy |
 | 6. Penyelesaian (profil, README, push, demo) | ✅ profil per akun + README; screenshot di `docs/screenshots/` |

@@ -27,6 +27,7 @@ export function mapTempat(row) {
     sumber: row.sumber || 'kurasi',
     status: row.status || 'approved',
     catatan_moderasi: row.catatan_moderasi || '',
+    menu: row.menu || '',
     dibuat_oleh: row.dibuat_oleh ?? null,
     kontributor: row.sumber === 'pengguna' ? row.kontributor || 'Pengguna RasaAtlas' : null,
     is_favorit: Boolean(row.is_favorit),
@@ -58,6 +59,35 @@ export function mapUser(row) {
     role: row.role || 'user',
     avatar_url: row.avatar_url || '',
     email_verified: Boolean(row.email_verified),
+    dibuat_pada: row.created_at ? new Date(row.created_at).toISOString() : null,
+  }
+}
+
+export function mapLaporan(row) {
+  if (!row) return null
+  return {
+    id: row.id,
+    tempat_id: row.tempat_id,
+    tempat_nama: row.tempat_nama || 'Tidak diketahui',
+    tempat_slug: row.tempat_slug || String(row.tempat_id),
+    tempat_alamat: row.tempat_alamat || '',
+    tempat_status: row.tempat_status || 'approved',
+    tempat_foto: row.tempat_foto || '',
+    user_id: row.user_id ?? null,
+    pelapor_nama: row.pelapor_nama || 'Pengguna RasaAtlas',
+    jenis: row.jenis || 'info_lain',
+    deskripsi: row.deskripsi || '',
+    alamat_baru: row.alamat_baru || '',
+    lat_baru: row.lat_baru === null || row.lat_baru === undefined ? null : Number(row.lat_baru),
+    lng_baru: row.lng_baru === null || row.lng_baru === undefined ? null : Number(row.lng_baru),
+    menu_usulan: row.menu_usulan || '',
+    bukti_url: row.bukti_url || '',
+    status: row.status || 'pending',
+    catatan_admin: row.catatan_admin || '',
+    tindakan: row.tindakan || '',
+    verified_by: row.verified_by ?? null,
+    verifikator_nama: row.verifikator_nama || '',
+    diverifikasi_pada: row.verified_at ? new Date(row.verified_at).toISOString() : null,
     dibuat_pada: row.created_at ? new Date(row.created_at).toISOString() : null,
   }
 }

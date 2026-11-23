@@ -171,10 +171,11 @@ router.get('/', optionalAuth, async (req, res) => {
   if (reqStatus && req.user && req.user.role === 'admin') {
     if (reqStatus !== 'all') push('t.status = $P', reqStatus)
   } else if (req.user) {
-    push("(t.status = 'approved' OR t.status IS NULL OR t.status = '' OR t.dibuat_oleh = $P)", req.user.id)
+    push("(t.status = 'approved' OR t.status IS NULL OR t.status = '' OR t.status = 'tutup' OR t.dibuat_oleh = $P)", req.user.id)
   } else {
-    // Publik hanya melihat yang approved (atau yang kolom statusnya belum terisi / bawaan)
-    push("(t.status = 'approved' OR t.status IS NULL OR t.status = '')")
+    // Publik melihat yang approved dan yang sudah diverifikasi sebagai tutup permanen
+    // (tetap tampil dengan label "Tutup permanen" agar pengunjung tidak tersesat).
+    push("(t.status = 'approved' OR t.status IS NULL OR t.status = '' OR t.status = 'tutup')")
   }
 
   const q = String(req.query.q || '').trim()
@@ -263,7 +264,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
   }
 
   const { rows: terkait } = await query(
-    `${BASE_SELECT} WHERE t.kategori_id = $1 AND t.id <> $2 AND (t.status = 'approved' OR t.status IS NULL)
+    `${BASE_SELECT} WHERE t.kategori_id = $1 AND t.id <> $2 AND (t.status = 'approved' OR t.status IS NULL OR t.status = 'tutup')
      ORDER BY t.populer DESC, t.rating DESC, t.nama ASC LIMIT 3`,
     [row.kategori_id, row.id],
   )

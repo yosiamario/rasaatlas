@@ -9,6 +9,7 @@ import kategoriRouter from './routes/kategori.js'
 import authRouter from './routes/auth.js'
 import favoritRouter from './routes/favorit.js'
 import uploadRouter, { UPLOADS_DIR } from './routes/upload.js'
+import laporanRouter from './routes/laporan.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -73,6 +74,10 @@ app.get(['/', '/api'], (_req, res) => {
       'POST /favorit/:id (perlu login)',
       'DELETE /favorit/:id (perlu login)',
       'POST /upload (perlu login)',
+      'GET /laporan/saya (perlu login)',
+      'POST /laporan (perlu login)',
+      'GET /laporan (admin)',
+      'PATCH /laporan/:id/verifikasi (admin)',
       'GET /kategori',
       'GET /kategori/:id/tempat',
       'GET /kategori/:id',
@@ -105,6 +110,7 @@ app.use(['/kategori', '/api/kategori'], kategoriRouter)
 app.use(['/auth', '/api/auth'], authRouter)
 app.use(['/favorit', '/api/favorit'], favoritRouter)
 app.use(['/upload', '/api/upload'], uploadRouter)
+app.use(['/laporan', '/api/laporan'], laporanRouter)
 
 app.use((req, res) => {
   res.status(404).json({

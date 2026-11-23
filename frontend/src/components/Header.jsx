@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import {
   Compass,
+  Flag,
   Globe,
   Heart,
   LogIn,
@@ -25,7 +26,13 @@ export default function Header() {
     <header className="site-header">
       <div className="container header-container">
         <Link className="brand" to="/">
-          <img src="/icons/logo.svg" alt="" width="40" height="40" />
+          <img
+            src="/icons/logo-baru.svg"
+            alt=""
+            width="40"
+            height="40"
+            onError={(e) => { e.currentTarget.src = '/icons/logo.svg' }}
+          />
           <span className="brand-text">
             <span className="brand-name">RasaAtlas</span>
             <span className="brand-sub">Kuliner Semarang</span>
@@ -52,10 +59,16 @@ export default function Header() {
           )}
 
           {user?.role === 'admin' && (
-            <Link className="header-link admin-pill" to="/admin/moderasi" title="Moderasi Admin">
-              <ShieldCheck aria-hidden="true" />
-              <span>Moderasi</span>
-            </Link>
+            <>
+              <Link className="header-link admin-pill" to="/admin/moderasi" title="Moderasi Admin">
+                <ShieldCheck aria-hidden="true" />
+                <span>Moderasi</span>
+              </Link>
+              <Link className="header-link admin-pill" to="/admin/laporan" title="Verifikasi Laporan">
+                <Flag aria-hidden="true" />
+                <span>Laporan</span>
+              </Link>
+            </>
           )}
         </nav>
 

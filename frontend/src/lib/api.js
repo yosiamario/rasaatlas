@@ -143,6 +143,27 @@ export const api = {
     )
   },
 
+  // Laporan tempat & verifikasi admin
+  laporanSaya(params) {
+    return request(`/laporan/saya${qs(params)}`, { auth: true })
+  },
+  laporanAdmin(params) {
+    return request(`/laporan${qs(params)}`, { auth: true })
+  },
+  laporanDetail(id) {
+    return request(`/laporan/${encodeURIComponent(id)}`, { auth: true })
+  },
+  createLaporan(data) {
+    return request('/laporan', { method: 'POST', body: data, auth: true })
+  },
+  verifikasiLaporan(id, data) {
+    return request(`/laporan/${encodeURIComponent(id)}/verifikasi`, {
+      method: 'PATCH',
+      body: data,
+      auth: true,
+    })
+  },
+
   // Favorit
   favorit() {
     return request('/favorit', { auth: true })
