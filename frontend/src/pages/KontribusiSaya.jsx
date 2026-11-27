@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
+  Archive,
   ArrowLeft,
   CheckCircle2,
   Clock,
   Edit3,
   ExternalLink,
   Plus,
+  RotateCcw,
   Trash2,
 } from 'lucide-react'
 import { api, fotoUrl } from '../lib/api'
@@ -20,6 +22,21 @@ export default function KontribusiSaya() {
   const { data, loading, error, reload } = useApi(() => api.tempatSaya(), [])
   const daftar = data?.data || []
   const [deletingId, setDeletingId] = useState(null)
+  const [archivingId, setArchivingId] = useState(null)
+
+  const arsipkan = async (item) => {
+    const mauArsip = item.status !== 'arsip'
+    if (mauArsip && !window.confirm(`Arsipkan "${item.nama}"? Tempat tidak tampil di katalog publik.`)) return
+    setArchivingId(item.id)
+    try {
+      await api.arsipkanTempat(item.id, mauArsip)
+      reload()
+    } catch (err) {
+      alert(err.message || 'Gagal mengubah status arsip.')
+    } finally {
+      setArchivingId(null)
+    }
+  }
 
   const hapusTempat = async (id, nama) => {
     if (!window.confirm(`Hapus "${nama}" dari daftar kontribusi Anda?`)) return
@@ -48,6 +65,13 @@ export default function KontribusiSaya() {
           <span className="badge terracotta" title={catatan ? `Alasan: ${catatan}` : 'Ditolak'}>
             <AlertTriangle aria-hidden="true" style={{ width: 13, height: 13 }} />
             Ditolak
+          </span>
+        )
+      case 'arsip':
+        return (
+          <span className="badge" title="Diarsipkan — tidak tampil di katalog publik">
+            <Archive aria-hidden="true" style={{ width: 13, height: 13 }} />
+            Diarsipkan
           </span>
         )
       case 'pending':
@@ -159,6 +183,19 @@ export default function KontribusiSaya() {
                     >
                       <Edit3 aria-hidden="true" /> Edit
                     </Link>
+                    <button
+                      type="button"
+                      className="btn btn-soft btn-sm"
+                      onClick={() => arsipkan(item)}
+                      disabled={archivingId === item.id}
+                      title={item.status === 'arsip' ? 'Pulihkan tempat' : 'Arsipkan tempat'}
+                    >
+                      {item.status === 'arsip' ? (
+                        <><RotateCcw aria-hidden="true" /> Pulihkan</>
+                      ) : (
+                        <><Archive aria-hidden="true" /> Arsipkan</>
+                      )}
+                    </button>
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm danger-text"

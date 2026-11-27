@@ -371,4 +371,83 @@ describe('RasaAtlas API', { skip: !adaDatabase && 'DATABASE_URL belum diset' }, 
     const riwayat = await panggil('/laporan/saya', { bearer: token })
     assert.equal(riwayat.body.data.find((l) => l.id === laporanId).status, 'approved')
   })
+
+  test('nama lengkap dengan angka ditolak saat daftar dan saat ubah profil', async () => {
+    const daftar = await panggil('/auth/register', {
+      method: 'POST',
+      body: { nama: 'Mario 123', email: `nama-${akhiran}@rasaatlas.test`, password: 'rahasia123' },
+    })
+    assert.equal(daftar.status, 400)
+    assert.equal(daftar.body.error.code, 'VALIDATION')
+
+    const ubah = await panggil('/auth/me', {
+      method: 'PUT',
+      bearer: token,
+      body: { nama: 'Tes 456' },
+    })
+    assert.equal(ubah.status, 400)
+  })
+
+  test('tempat bisa menyimpan galeri foto dan daftar menu opsional', async () => {
+    const menu = 'Soto ayam\nSate telur puyuh\nEs teh manis'
+    const galeri = ['/images/tempat/nasi-ayam.jpg', '/images/tempat/pizza.jpg']
+    const update = await panggil(`/tempat/${tempatId}`, {
+      method: 'PUT',
+      bearer: token,
+      body: {
+        nama: `${namaUji} Galeri`,
+        alamat: 'Jl. Uji No. 11, Semarang',
+        kategori_id: 1,
+        harga: 20000,
+        menu,
+        foto_tambahan: galeri,
+      },
+    })
+    assert.equal(update.status, 200)
+    assert.equal(update.body.data.menu, menu)
+    assert.deepEqual(update.body.data.foto_tambahan, galeri)
+
+    const detail = await panggil(`/tempat/${tempatId}`)
+    assert.deepEqual(detail.body.data.foto_tambahan, galeri)
+  })
+
+  test('ulasan bisa diedit termasuk rating dan foto', async () => {
+    const daftar = await panggil(`/tempat/${tempatId}/ulasan`)
+    const ulasan = daftar.body.data[0]
+    assert.ok(ulasan)
+
+    const foto = '/images/tempat/pizza.jpg'
+    const edit = await panggil(`/tempat/${tempatId}/ulasan/${ulasan.id}`, {
+      method: 'PUT',
+      bearer: token,
+      body: { rating: 3, komentar: 'Sudah direvisi setelah dicoba lagi.', foto_url: foto },
+    })
+    assert.equal(edit.status, 200)
+    assert.equal(edit.body.data.rating, 3)
+    assert.equal(edit.body.data.foto_url, foto)
+
+    const setelah = await panggil(`/tempat/${tempatId}/ulasan`)
+    assert.equal(setelah.body.data[0].komentar, 'Sudah direvisi setelah dicoba lagi.')
+  })
+
+  test('tempat bisa diarsipkan lalu dipulihkan oleh pemiliknya', async () => {
+    const arsip = await panggil(`/tempat/${tempatId}/arsip`, {
+      method: 'PATCH',
+      bearer: token,
+      body: { arsip: true },
+    })
+    assert.equal(arsip.status, 200)
+    assert.equal(arsip.body.data.status, 'arsip')
+
+    const tersembunyi = await panggil(`/tempat?q=${encodeURIComponent(akhiran)}`)
+    assert.ok(!tersembunyi.body.data.some((t) => t.id === tempatId), 'tempat arsip tidak tampil di katalog')
+
+    const pulih = await panggil(`/tempat/${tempatId}/arsip`, {
+      method: 'PATCH',
+      bearer: token,
+      body: { arsip: false },
+    })
+    assert.equal(pulih.status, 200)
+    assert.equal(pulih.body.data.status, 'approved')
+  })
 })

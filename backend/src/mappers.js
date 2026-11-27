@@ -3,6 +3,15 @@
  * Semua field opsional diberi nilai default agar UI tidak pernah menampilkan
  * undefined.
  */
+function parseFotoTambahan(nilai) {
+  try {
+    const parsed = typeof nilai === 'string' ? JSON.parse(nilai || '[]') : nilai
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string' && x) : []
+  } catch {
+    return []
+  }
+}
+
 export function mapTempat(row) {
   if (!row) return null
   return {
@@ -28,6 +37,7 @@ export function mapTempat(row) {
     status: row.status || 'approved',
     catatan_moderasi: row.catatan_moderasi || '',
     menu: row.menu || '',
+    foto_tambahan: parseFotoTambahan(row.foto_tambahan),
     dibuat_oleh: row.dibuat_oleh ?? null,
     kontributor: row.sumber === 'pengguna' ? row.kontributor || 'Pengguna RasaAtlas' : null,
     is_favorit: Boolean(row.is_favorit),
@@ -102,6 +112,7 @@ export function mapUlasan(row) {
     user_avatar: row.user_avatar || '',
     rating: Number(row.rating) || 5,
     komentar: row.komentar || '',
+    foto_url: row.foto_url || '',
     dibuat_pada: row.created_at ? new Date(row.created_at).toISOString() : null,
     diperbarui_pada: row.updated_at ? new Date(row.updated_at).toISOString() : null,
   }

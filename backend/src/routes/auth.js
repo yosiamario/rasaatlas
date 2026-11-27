@@ -23,6 +23,18 @@ function tooManyAttempts(ip) {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/**
+ * Nama lengkap: huruf (Unicode), spasi, tanda hubung, apostrof, dan titik.
+ * Minimal 2 huruf — angka dan simbol lain ditolak.
+ */
+const NAMA_RE = /^[\p{L}][\p{L}\s'.-]*$/u
+const PESAN_NAMA = 'Nama lengkap hanya boleh huruf, spasi, tanda hubung (-), apostrof (\'), dan titik, minimal 2 huruf.'
+function namaValid(nama) {
+  if (!NAMA_RE.test(nama)) return false
+  const jumlahHuruf = (nama.match(/\p{L}/gu) || []).length
+  return jumlahHuruf >= 2
+}
+
 router.post('/register', async (req, res) => {
   if (tooManyAttempts(req.ip)) {
     return res.status(429).json({
@@ -36,9 +48,9 @@ router.post('/register', async (req, res) => {
   const nim = String(req.body?.nim || '').trim()
   const avatarUrl = String(req.body?.avatar_url || '').trim()
 
-  if (nama.length < 2 || nama.length > 60) {
+  if (nama.length < 2 || nama.length > 60 || !namaValid(nama)) {
     return res.status(400).json({
-      error: { message: 'Nama harus 2–60 karakter.', code: 'VALIDATION' },
+      error: { message: PESAN_NAMA, code: 'VALIDATION' },
     })
   }
   if (!EMAIL_RE.test(email)) {
@@ -119,9 +131,9 @@ router.put('/me', requireAuth, async (req, res) => {
     ? String(req.body.avatar_url).trim()
     : (req.user.avatar_url || '')
 
-  if (nama.length < 2 || nama.length > 60) {
+  if (nama.length < 2 || nama.length > 60 || !namaValid(nama)) {
     return res.status(400).json({
-      error: { message: 'Nama harus 2–60 karakter.', code: 'VALIDATION' },
+      error: { message: PESAN_NAMA, code: 'VALIDATION' },
     })
   }
   if (nim.length > 20) {

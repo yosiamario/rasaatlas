@@ -22,8 +22,10 @@ export default function Register() {
     e.preventDefault()
     setError('')
 
-    if (form.nama.trim().length < 2) {
-      setError('Nama minimal 2 karakter.')
+    const namaBersih = form.nama.trim()
+    const NAMA_RE = /^[\p{L}][\p{L}\s'.-]*$/u
+    if (!NAMA_RE.test(namaBersih) || (namaBersih.match(/\p{L}/gu) || []).length < 2) {
+      setError("Nama lengkap hanya boleh huruf, spasi, tanda hubung (-), apostrof ('), dan titik, minimal 2 huruf.")
       return
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
@@ -73,9 +75,10 @@ export default function Register() {
             value={form.nama}
             onChange={change('nama')}
             autoComplete="name"
-            placeholder="Nama"
+            placeholder="Nama lengkap"
             required
           />
+          <span className="hint">Gunakan huruf saja (boleh spasi, tanda hubung, apostrof, titik).</span>
         </div>
 
         <div className="field">

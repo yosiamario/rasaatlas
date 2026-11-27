@@ -3369,11 +3369,22 @@ ol {
 }
 .star-btn.active {
   color: var(--gold);
+  transform: translateY(-1px);
+}
+/* Spesifisitas lebih tinggi dari aturan dark di atas, agar bintang terpilih tetap emas */
+:root[data-theme='dark'] .star-btn.active {
+  color: var(--gold);
+}
+.star-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 .star-btn svg {
   width: 22px;
   height: 22px;
   fill: currentColor;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.12));
 }
 .star-rating-label {
   font-size: 13px;
@@ -4186,4 +4197,186 @@ ol {
     width: 100%;
     height: 150px;
   }
+}
+
+/* -------------------------------------------------- Dark mode: teks art */
+:root[data-theme='dark'] .auth-art,
+:root[data-theme='dark'] .auth-art h2 {
+  color: #f5ecdc;
+}
+:root[data-theme='dark'] .auth-art p {
+  color: rgba(245, 236, 220, 0.92);
+}
+:root[data-theme='dark'] .auth-art .quote {
+  color: rgba(245, 236, 220, 0.82);
+  border-top-color: rgba(245, 236, 220, 0.35);
+}
+
+/* ------------------------------------------------------- Multi uploader */
+.multi-uploader {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.multi-upload-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 88px;
+  border: 2px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--green);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.multi-upload-add:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+.multi-upload-add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.multi-url-row {
+  display: flex;
+  gap: 8px;
+}
+.multi-url-row input {
+  flex: 1;
+  min-width: 0;
+}
+.multi-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.multi-thumb {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.multi-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.multi-thumb button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.75);
+  color: #fff;
+  cursor: pointer;
+}
+.multi-thumb button svg {
+  width: 14px;
+  height: 14px;
+}
+.multi-thumb span {
+  position: absolute;
+  bottom: 4px;
+  left: 6px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  text-shadow: 0 1px 3px #000;
+}
+
+/* ------------------------------------------------------ Galeri & menu */
+.galeri-menu {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+.galeri-menu > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  color: var(--green);
+  margin: 0 0 12px;
+}
+.galeri-menu > h3 svg {
+  width: 19px;
+  height: 19px;
+}
+.galeri-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.galeri-grid img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.menu-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  color: var(--green);
+  margin: 0 0 8px;
+}
+.menu-card h4 svg {
+  width: 17px;
+  height: 17px;
+}
+.menu-card ul {
+  margin: 0 0 6px;
+  padding-left: 18px;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.menu-card li::marker {
+  color: var(--gold);
+}
+
+/* ------------------------------------------------------- Ulasan edit */
+.ulasan-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+.ulasan-item-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.btn-delete-ulasan.edit {
+  color: var(--green);
+}
+.ulasan-foto {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin-top: 10px;
+}
+.ulasan-foto-label {
+  font-size: 11px;
+  color: var(--muted);
 }

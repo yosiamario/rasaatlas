@@ -6,6 +6,7 @@ import { useApi } from '../hooks/useApi'
 import { useAuth } from '../context/AuthContext'
 import LocationPicker from '../components/LocationPicker'
 import ImageUploader from '../components/ImageUploader'
+import MultiImageUploader from '../components/MultiImageUploader'
 import { queueOfflineAction } from '../lib/offlineQueue'
 
 export default function EditTempat() {
@@ -29,7 +30,9 @@ export default function EditTempat() {
     harga: '',
     jam_buka: '',
     deskripsi: '',
+    menu: '',
     foto_url: '',
+    foto_tambahan: [],
     lat: '',
     lng: '',
   })
@@ -46,7 +49,9 @@ export default function EditTempat() {
         harga: String(tempat.harga ?? ''),
         jam_buka: tempat.jam_buka || '',
         deskripsi: tempat.deskripsi || '',
+        menu: tempat.menu || '',
         foto_url: tempat.foto_url || '',
+        foto_tambahan: tempat.foto_tambahan || [],
         lat: tempat.lat !== null && tempat.lat !== undefined ? String(tempat.lat) : '',
         lng: tempat.lng !== null && tempat.lng !== undefined ? String(tempat.lng) : '',
       })
@@ -85,7 +90,9 @@ export default function EditTempat() {
       harga: Number(form.harga || 0),
       jam_buka: form.jam_buka.trim(),
       deskripsi: form.deskripsi.trim(),
+      menu: form.menu.trim(),
       foto_url: form.foto_url.trim(),
+      foto_tambahan: form.foto_tambahan,
       lat: form.lat === '' ? null : Number(form.lat),
       lng: form.lng === '' ? null : Number(form.lng),
     }
@@ -276,6 +283,28 @@ export default function EditTempat() {
                 onChange={(url) => ubah('foto_url', url)}
                 label="Unggah atau ubah foto"
               />
+            </section>
+
+            <section className="panel" aria-labelledby="galeri-menu-edit">
+              <h2 id="galeri-menu-edit">Galeri & Daftar Menu</h2>
+              <p>Opsional — kelola foto tambahan dan daftar menu tempat ini.</p>
+              <MultiImageUploader
+                value={form.foto_tambahan}
+                onChange={(urls) => ubah('foto_tambahan', urls)}
+                label="Foto tambahan"
+              />
+              <div className="field" style={{ marginTop: 12 }}>
+                <label htmlFor="menu-edit">Daftar menu</label>
+                <textarea
+                  id="menu-edit"
+                  rows={3}
+                  value={form.menu}
+                  onChange={(e) => ubah('menu', e.target.value)}
+                  maxLength={1000}
+                  placeholder={'Soto ayam\nSate telur puyuh\nEs teh manis'}
+                />
+                <span className="hint">Satu menu per baris. Kosongkan untuk menyembunyikan.</span>
+              </div>
             </section>
 
             <section className="panel" aria-labelledby="lokasi-titik">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
+  Archive,
   ArrowLeft,
   ArrowUpRight,
   Check,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   Flag,
   Heart,
+  Images,
   MapPin,
   Navigation,
   Share2,
@@ -216,6 +218,19 @@ export default function TempatDetail() {
           </div>
         )}
 
+        {tempat.status === 'arsip' && (
+          <div className="moderasi-banner pending" role="status">
+            <Archive aria-hidden="true" />
+            <div>
+              <strong>Tempat diarsipkan</strong>
+              <span>
+                Kontribusi ini tidak tampil di katalog publik. Pemilik bisa memulihkannya lewat
+                Profil → Kontribusi Saya.
+              </span>
+            </div>
+          </div>
+        )}
+
         <div className="detail-hero">
           <img src={fotoUrl(tempat.foto_url)} alt={`Ilustrasi hidangan di ${tempat.nama}`} />
           <div className="detail-hero-content">
@@ -273,14 +288,37 @@ export default function TempatDetail() {
               </div>
             </div>
 
-            {tempat.menu && (
-              <div className="menu-card">
+            {(tempat.menu || tempat.foto_tambahan?.length > 0) && (
+              <section className="galeri-menu" aria-label="Galeri dan menu tempat">
                 <h3>
-                  <UtensilsCrossed aria-hidden="true" /> Menu & dagangan
+                  <Images aria-hidden="true" /> Galeri & menu
                 </h3>
-                <p>{tempat.menu}</p>
-                <small>Diperbarui dari laporan pengguna yang sudah diverifikasi pengelola.</small>
-              </div>
+                {tempat.foto_tambahan?.length > 0 && (
+                  <div className="galeri-grid">
+                    {tempat.foto_tambahan.map((url, i) => (
+                      <img
+                        key={`${url}-${i}`}
+                        src={fotoUrl(url)}
+                        alt={`Foto ${i + 1} di ${tempat.nama}`}
+                        loading="lazy"
+                      />
+                    ))}
+                  </div>
+                )}
+                {tempat.menu && (
+                  <div className="menu-card">
+                    <h4>
+                      <UtensilsCrossed aria-hidden="true" /> Daftar menu
+                    </h4>
+                    <ul>
+                      {tempat.menu.split(/\n+/).filter(Boolean).map((item, i) => (
+                        <li key={i}>{item.trim()}</li>
+                      ))}
+                    </ul>
+                    <small>Diperbarui dari kontribusi dan laporan pengguna yang terverifikasi.</small>
+                  </div>
+                )}
+              </section>
             )}
 
             <div className="fact" style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>

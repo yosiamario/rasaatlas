@@ -53,6 +53,39 @@ function validasiTempat(body) {
   const deskripsi = String(body?.deskripsi || '').trim()
   const jamBuka = String(body?.jam_buka || '').trim()
   const fotoUrl = String(body?.foto_url || '').trim()
+  const menu = String(body?.menu || '').trim()
+  if (menu.length > 1000) {
+    return { error: 'Daftar menu maksimal 1000 karakter.' }
+  }
+
+  const fotoTambahan = []
+  const rawFoto = body?.foto_tambahan
+  if (rawFoto !== undefined && rawFoto !== null && rawFoto !== '') {
+    let daftar = rawFoto
+    if (typeof daftar === 'string') {
+      try {
+        daftar = JSON.parse(daftar)
+      } catch {
+        return { error: 'Format galeri foto tidak valid.' }
+      }
+    }
+    if (!Array.isArray(daftar) || daftar.length > 6) {
+      return { error: 'Galeri foto maksimal 6 gambar.' }
+    }
+    for (const item of daftar) {
+      const urlFoto = String(item).trim()
+      if (!urlFoto) continue
+      if (
+        urlFoto.length > 500 ||
+        (!/^https?:\/\/\S+$/i.test(urlFoto) &&
+          !urlFoto.startsWith('data:image/') &&
+          !(urlFoto.startsWith('/') && !urlFoto.startsWith('//')))
+      ) {
+        return { error: 'Galeri foto berisi URL yang tidak valid.' }
+      }
+      fotoTambahan.push(urlFoto)
+    }
+  }
 
   if (nama.length < 2 || nama.length > 80) {
     return { error: 'Nama tempat harus 2–80 karakter.' }
@@ -108,11 +141,36 @@ function validasiTempat(body) {
       deskripsi: deskripsi || 'Belum ada deskripsi.',
       jamBuka: jamBuka || 'Tidak diketahui',
       fotoUrl,
+      menu,
+      fotoTambahan,
       harga,
       lat,
       lng,
     },
   }
+}
+
+function validasiUlasan(body) {
+  const rating = Number(body?.rating)
+  const komentar = String(body?.komentar || '').trim()
+  const fotoUrl = String(body?.foto_url || '').trim()
+
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return { error: 'Rating harus bilangan bulat 1 sampai 5 bintang.' }
+  }
+  if (komentar.length > 500) {
+    return { error: 'Komentar ulasan maksimal 500 karakter.' }
+  }
+  if (
+    fotoUrl.length > 500 ||
+    (fotoUrl &&
+      !/^https?:\/\/\S+$/i.test(fotoUrl) &&
+      !fotoUrl.startsWith('data:image/') &&
+      !(fotoUrl.startsWith('/') && !fotoUrl.startsWith('//')))
+  ) {
+    return { error: 'Foto ulasan harus berupa URL http(s), /uploads/..., atau data gambar.' }
+  }
+  return { value: { rating, komentar, fotoUrl } }
 }
 
 /**
@@ -286,7 +344,7 @@ router.post('/', requireAuth, async (req, res) => {
     })
   }
 
-  const { nama, alamat, deskripsi, jamBuka, fotoUrl, harga, lat, lng } = hasil.value
+  const { nama, alamat, deskripsi, jamBuka, fotoUrl, menu, fotoTambahan, harga, lat, lng } = hasil.value
 
   const kategoriRaw = String(req.body?.kategori_id ?? req.body?.kategori ?? '').trim()
   if (!kategoriRaw) {
@@ -316,8 +374,8 @@ router.post('/', requireAuth, async (req, res) => {
     query(
       `INSERT INTO tempat
          (slug, nama, kategori_id, alamat, harga, rating, deskripsi, foto_url,
-          lat, lng, jam_buka, populer, osm_id, dibuat_oleh, sumber, status)
-       VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8, $9, $10, FALSE, NULL, $11, 'pengguna', $12)
+          menu, foto_tambahan, lat, lng, jam_buka, populer, osm_id, dibuat_oleh, sumber, status)
+       VALUES ($1, $2, $3, $4, $5, 0, $6, $7, $8, $9, $10, $11, $12, FALSE, NULL, $13, 'pengguna', $14)
        RETURNING id`,
       [
         slugValue,
@@ -327,6 +385,8 @@ router.post('/', requireAuth, async (req, res) => {
         harga,
         deskripsi,
         fotoUrl,
+        menu,
+        JSON.stringify(fotoTambahan),
         lat,
         lng,
         jamBuka,
@@ -379,7 +439,7 @@ router.put('/:id', requireAuth, async (req, res) => {
     })
   }
 
-  const { nama, alamat, deskripsi, jamBuka, fotoUrl, harga, lat, lng } = hasil.value
+  const { nama, alamat, deskripsi, jamBuka, fotoUrl, menu, fotoTambahan, harga, lat, lng } = hasil.value
 
   const kategoriRaw = String(req.body?.kategori_id ?? req.body?.kategori ?? tempat.kategori_id).trim()
   const kategoriResult = /^\d+$/.test(kategoriRaw)
@@ -404,8 +464,9 @@ router.put('/:id', requireAuth, async (req, res) => {
   const { rows } = await query(
     `UPDATE tempat
      SET nama = $1, kategori_id = $2, alamat = $3, harga = $4, deskripsi = $5,
-         foto_url = $6, lat = $7, lng = $8, jam_buka = $9, slug = $10, status = $11
-     WHERE id = $12
+         foto_url = $6, menu = $7, foto_tambahan = $8,
+         lat = $9, lng = $10, jam_buka = $11, slug = $12, status = $13
+     WHERE id = $14
      RETURNING *`,
     [
       nama,
@@ -414,6 +475,8 @@ router.put('/:id', requireAuth, async (req, res) => {
       harga,
       deskripsi,
       fotoUrl,
+      menu,
+      JSON.stringify(fotoTambahan),
       lat,
       lng,
       jamBuka,
@@ -495,6 +558,48 @@ router.patch('/:id/moderasi', requireAuth, requireAdmin, async (req, res) => {
   })
 })
 
+/**
+ * PATCH /tempat/:id/arsip — arsipkan / pulihkan tempat milik sendiri (atau admin).
+ * Tempat berarsip tidak tampil di katalog publik, tapi tetap ada di Kontribusi Saya.
+ */
+router.patch('/:id/arsip', requireAuth, async (req, res) => {
+  const key = String(req.params.id)
+  const result = /^\d+$/.test(key)
+    ? await query('SELECT * FROM tempat WHERE id = $1', [Number(key)])
+    : await query('SELECT * FROM tempat WHERE slug = $1', [key])
+
+  const tempat = result.rows[0]
+  if (!tempat) {
+    return res.status(404).json({
+      error: { message: 'Tempat tidak ditemukan.', code: 'NOT_FOUND' },
+    })
+  }
+
+  const isAdmin = req.user.role === 'admin'
+  if (!isAdmin && tempat.dibuat_oleh !== req.user.id) {
+    return res.status(403).json({
+      error: { message: 'Anda tidak memiliki hak untuk mengarsipkan tempat ini.', code: 'FORBIDDEN' },
+    })
+  }
+
+  const arsipkan = req.body?.arsip === true || req.body?.arsip === 'true'
+  const status = arsipkan
+    ? 'arsip'
+    : tempat.status === 'arsip'
+      ? 'approved'
+      : tempat.status
+
+  const { rows } = await query(
+    'UPDATE tempat SET status = $1 WHERE id = $2 RETURNING *',
+    [status, tempat.id],
+  )
+  const updated = await query(`${BASE_SELECT} WHERE t.id = $1`, [rows[0].id])
+  return res.json({
+    message: arsipkan ? 'Tempat berhasil diarsipkan.' : 'Tempat berhasil dipulihkan.',
+    data: mapTempat(updated.rows[0]),
+  })
+})
+
 /* ---------------------------------------------------- ulasan & rating --- */
 
 /** GET /tempat/:id/ulasan — daftar ulasan untuk tempat */
@@ -537,29 +642,22 @@ router.post('/:id/ulasan', requireAuth, async (req, res) => {
     })
   }
 
-  const rating = Number(req.body?.rating)
-  const komentar = String(req.body?.komentar || '').trim()
-
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-    return res.status(400).json({
-      error: { message: 'Rating harus bilangan bulat 1 sampai 5 bintang.', code: 'VALIDATION' },
-    })
+  const hasil = validasiUlasan(req.body)
+  if (hasil.error) {
+    return res.status(400).json({ error: { message: hasil.error, code: 'VALIDATION' } })
   }
-  if (komentar.length > 500) {
-    return res.status(400).json({
-      error: { message: 'Komentar ulasan maksimal 500 karakter.', code: 'VALIDATION' },
-    })
-  }
+  const { rating, komentar, fotoUrl } = hasil.value
 
   const { rows } = await query(
-    `INSERT INTO ulasan (tempat_id, user_id, rating, komentar)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO ulasan (tempat_id, user_id, rating, komentar, foto_url)
+     VALUES ($1, $2, $3, $4, $5)
      ON CONFLICT (tempat_id, user_id) DO UPDATE SET
        rating = EXCLUDED.rating,
        komentar = EXCLUDED.komentar,
+       foto_url = EXCLUDED.foto_url,
        updated_at = now()
      RETURNING *`,
-    [tempat.id, req.user.id, rating, komentar],
+    [tempat.id, req.user.id, rating, komentar, fotoUrl],
   )
 
   // Hitung ulang rata-rata rating tempat
@@ -581,6 +679,60 @@ router.post('/:id/ulasan', requireAuth, async (req, res) => {
   return res.status(201).json({
     message: 'Ulasan berhasil disimpan.',
     data: mapUlasan(ulasanWithUser.rows[0]),
+  })
+})
+
+/**
+ * PUT /tempat/:id/ulasan/:ulasanId — edit ulasan (rating, komentar, dan foto).
+ * Bisa dilakukan oleh pemilik ulasan atau admin.
+ */
+router.put('/:id/ulasan/:ulasanId', requireAuth, async (req, res) => {
+  const ulasanId = Number(req.params.ulasanId)
+  const { rows } = await query('SELECT * FROM ulasan WHERE id = $1', [ulasanId])
+  const ulasan = rows[0]
+
+  if (!ulasan) {
+    return res.status(404).json({
+      error: { message: 'Ulasan tidak ditemukan.', code: 'NOT_FOUND' },
+    })
+  }
+
+  const isAdmin = req.user.role === 'admin'
+  if (!isAdmin && ulasan.user_id !== req.user.id) {
+    return res.status(403).json({
+      error: { message: 'Anda tidak memiliki hak untuk mengedit ulasan ini.', code: 'FORBIDDEN' },
+    })
+  }
+
+  const hasil = validasiUlasan(req.body)
+  if (hasil.error) {
+    return res.status(400).json({ error: { message: hasil.error, code: 'VALIDATION' } })
+  }
+  const { rating, komentar, fotoUrl } = hasil.value
+
+  await query(
+    `UPDATE ulasan
+     SET rating = $1, komentar = $2, foto_url = $3, updated_at = now()
+     WHERE id = $4
+     RETURNING *`,
+    [rating, komentar, fotoUrl, ulasan.id],
+  )
+
+  await query(
+    `UPDATE tempat
+     SET rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 1) FROM ulasan WHERE tempat_id = $1), 0)
+     WHERE id = $1`,
+    [ulasan.tempat_id],
+  )
+
+  const lengkap = await query(
+    `SELECT ul.*, u.nama AS user_nama, u.avatar_url AS user_avatar
+     FROM ulasan ul JOIN users u ON u.id = ul.user_id WHERE ul.id = $1`,
+    [ulasan.id],
+  )
+  return res.json({
+    message: 'Ulasan berhasil diperbarui.',
+    data: mapUlasan(lengkap.rows[0]),
   })
 })
 

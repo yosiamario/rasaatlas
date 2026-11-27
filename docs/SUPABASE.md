@@ -100,7 +100,7 @@ publik. API tetap bisa membaca/menulis karena memakai koneksi Postgres langsung
 
 | Email | Password |
 | --- | --- |
-| `demo@rasaatlas.id` | `demo12345` |
+| `demo@rasaatlas.id` | `admin12345` |
 
 Akun ini hanya untuk demo. Ganti/hapus sebelum presentasi publik.
 

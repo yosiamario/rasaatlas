@@ -11,6 +11,7 @@ import { api, fotoUrl } from '../lib/api'
 import { useApi } from '../hooks/useApi'
 import LocationPicker from '../components/LocationPicker'
 import ImageUploader from '../components/ImageUploader'
+import MultiImageUploader from '../components/MultiImageUploader'
 import { queueOfflineAction } from '../lib/offlineQueue'
 
 const AWAL = {
@@ -20,7 +21,9 @@ const AWAL = {
   harga: '',
   jam_buka: '',
   deskripsi: '',
+  menu: '',
   foto_url: '',
+  foto_tambahan: [],
   lat: '',
   lng: '',
 }
@@ -86,7 +89,9 @@ export default function TambahTempat() {
       harga: Number(form.harga),
       jam_buka: form.jam_buka.trim(),
       deskripsi: form.deskripsi.trim(),
+      menu: form.menu.trim(),
       foto_url: form.foto_url.trim(),
+      foto_tambahan: form.foto_tambahan,
       lat: form.lat === '' ? null : Number(form.lat),
       lng: form.lng === '' ? null : Number(form.lng),
     }
@@ -243,6 +248,28 @@ export default function TambahTempat() {
                 onChange={(url) => ubah('foto_url', url)}
                 label="Foto Tempat"
               />
+            </section>
+
+            <section className="panel" aria-labelledby="galeri-menu">
+              <h2 id="galeri-menu">Galeri & Daftar Menu</h2>
+              <p>Opsional — tambahkan foto hidangan lain dan daftar menu yang tersedia.</p>
+              <MultiImageUploader
+                value={form.foto_tambahan}
+                onChange={(urls) => ubah('foto_tambahan', urls)}
+                label="Foto tambahan"
+              />
+              <div className="field" style={{ marginTop: 12 }}>
+                <label htmlFor="menu-tempat">Daftar menu</label>
+                <textarea
+                  id="menu-tempat"
+                  rows={3}
+                  value={form.menu}
+                  onChange={(e) => ubah('menu', e.target.value)}
+                  maxLength={1000}
+                  placeholder={'Soto ayam\nSate telur puyuh\nEs teh manis'}
+                />
+                <span className="hint">Satu menu per baris. Kosongkan jika tidak ingin menampilkan.</span>
+              </div>
             </section>
 
             <section className="panel" aria-labelledby="lokasi-tempat">

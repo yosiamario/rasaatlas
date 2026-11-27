@@ -24,6 +24,15 @@ tetap terbuka saat offline.
 - **Laporan tempat**: pengguna masuk bisa melaporkan tempat **tutup permanen**, **pindah
   alamat** (lengkap dengan titik peta baru), **klaim usaha sendiri**, **menu/item baru**,
   atau **informasi lain** — dengan foto bukti opsional.
+- **Nama lengkap valid**: pendaftaran & ubah profil menolak angka/simbol (huruf, spasi,
+  tanda hubung, apostrof, dan titik saja), serta kontras teks halaman masuk/daftar di mode gelap
+  diperbaiki agar lebih mudah dibaca.
+- **Galeri & menu opsional**: saat menambah/mengedit tempat bisa unggah **sampai 6 foto**
+  dan menulis daftar menu; keduanya tampil di halaman detail pada bagian **Galeri & menu**.
+- **Ulasan lengkap**: ulasan bisa **diedit** (termasuk mengubah rating) dan diberi **foto**;
+  tombol Edit muncul pada ulasan milik sendiri (admin juga bisa mengedit).
+- **CRUD kontribusi**: tempat buatan sendiri bisa dilihat, diedit, **diarsipkan/dipulihkan**,
+  atau dihapus lewat Profil → Kontribusi Saya. Tempat berarsip tidak tampil di katalog publik.
 - **Verifikasi admin**: panel admin menerima laporan, mencocokkannya dengan fakta lapangan
   (tautan Google Maps), lalu memilih tindakan. Hasil verifikasi langsung diterapkan ke data
   tempat: ditandai tutup permanen, alamat/titik diperbarui, menu ditambahkan, atau akun
@@ -169,7 +178,7 @@ npm run preview             # http://localhost:4173 (service worker aktif)
 
 | Email | Password |
 | --- | --- |
-| `demo@rasaatlas.id` | `demo12345` |
+| `demo@rasaatlas.id` | `admin12345` |
 
 Bisa juga mendaftar akun baru di `/daftar`; nama + NIM akan muncul di halaman Profil.
 Setelah masuk, tombol **Tambah tempat** tersedia di header, halaman katalog, dan profil.
@@ -184,8 +193,12 @@ Base URL lokal: `http://localhost:4000`
 | --- | --- | --- |
 | GET | `/health` | Status server & jumlah tempat |
 | GET | `/tempat` | Daftar tempat (bisa difilter) |
-| GET | `/tempat/:id` | Detail tempat berdasarkan **id** atau **slug** + 3 tempat terkait |
+| GET | `/tempat/:id` | Detail tempat berdasarkan **id** atau **slug** + 3 tempat terkait (termasuk galeri & menu) |
+| PATCH | `/tempat/:id/arsip` | Arsipkan/pulihkan tempat milik sendiri (Bearer token) |
 | POST | `/tempat` | Tambah tempat baru (Bearer token) |
+| GET | `/tempat/:id/ulasan` | Daftar ulasan sebuah tempat |
+| POST | `/tempat/:id/ulasan` | Beri/perbarui ulasan, rating, dan foto (Bearer token) |
+| PUT | `/tempat/:id/ulasan/:ulasanId` | Edit ulasan milik sendiri (Bearer token) |
 | GET | `/kategori` | Semua kategori + jumlah tempat + foto sampel |
 | GET | `/kategori/:id/tempat` | Tempat dalam kategori (id atau slug) |
 | GET | `/kategori/:id` | Detail satu kategori |
@@ -232,7 +245,13 @@ tempat baru tersimpan dengan `rating = 0`, `sumber = "pengguna"`, dan label **Ba
 ```
 
 `foto_url` dan koordinat opsional. Jika salah satu dari `lat`/`lng` diisi, keduanya
-wajib diisi.
+wajib diisi. Field opsional tambahan: `menu` (teks, satu menu per baris, maks 1000 karakter)
+dan `foto_tambahan` (array maksimal 6 URL gambar) untuk bagian **Galeri & menu**.
+
+Ulasan menerima `{ rating: 1–5, komentar, foto_url }`. `POST /tempat/:id/ulasan`
+membuat atau memperbarui ulasan milik pengguna; `PUT /tempat/:id/ulasan/:ulasanId`
+mengubah rating/komentar/foto secara eksplisit. `PATCH /tempat/:id/arsip` menerima
+`{ "arsip": true | false }`.
 
 ### Contoh
 
@@ -243,7 +262,7 @@ curl "http://localhost:4000/kategori/tradisional/tempat"
 
 curl -X POST http://localhost:4000/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"demo@rasaatlas.id","password":"demo12345"}'
+  -d '{"email":"demo@rasaatlas.id","password":"admin12345"}'
 
 # simpan token dari respons, lalu:
 curl -X POST http://localhost:4000/tempat \
@@ -309,8 +328,10 @@ Skema lengkap ada di [`backend/db/schema.sql`](backend/db/schema.sql). Ringkasny
 kategori (id, slug, nama, ikon, deskripsi)
 
 tempat   (id, slug, nama, kategori_id → kategori.id, alamat, harga, rating,
-          deskripsi, foto_url, lat, lng, jam_buka, populer, osm_id, menu,
-          dibuat_oleh → users.id, sumber 'kurasi'|'pengguna', status, created_at)
+          deskripsi, foto_url, foto_tambahan (JSON array), lat, lng, jam_buka,
+          populer, osm_id, menu, dibuat_oleh → users.id,
+          sumber 'kurasi'|'pengguna', status 'approved'|'pending'|'rejected'|'tutup'|'arsip',
+          created_at)
 
 users    (id, nama, email UNIQUE, password_hash, nim, bio, role, avatar_url, created_at)
 
@@ -318,6 +339,9 @@ laporan  (id, tempat_id → tempat.id, user_id → users.id, jenis, deskripsi,
           alamat_baru, lat_baru, lng_baru, menu_usulan, bukti_url,
           status 'pending'|'approved'|'rejected', catatan_admin, tindakan,
           verified_by → users.id, verified_at, created_at)
+
+ulasan   (id, tempat_id → tempat.id, user_id → users.id, rating, komentar,
+          foto_url, created_at, updated_at)
 ```
 
 Seed ulang:
@@ -338,6 +362,7 @@ diterapkan, lalu mencatat versinya di tabel `schema_migrations`:
 | `001_init` | `backend/db/schema.sql` | Tabel `users`, `kategori`, `tempat`, indeks, RLS |
 | `002_fitur_lengkap` | `backend/db/migrations/002_fitur_lengkap.sql` | Role/avatar admin, status tempat, favorit, ulasan, reset password |
 | `003_laporan_tempat` | `backend/db/migrations/003_laporan_tempat.sql` | Tabel `laporan`, kolom `menu`, indeks verifikasi |
+| `004_galeri_menu_ulasan` | `backend/db/migrations/004_galeri_menu_ulasan.sql` | `foto_tambahan` di `tempat`, `foto_url` di `ulasan` |
 | berikutnya | `backend/db/migrations/NNN_*.sql` | Perubahan skema incremental |
 
 Menambah kolom/tabel baru cukup dengan file baru di `db/migrations/`, lihat
@@ -436,6 +461,10 @@ pengujian dilewati.
 | Auth | registrasi, email ganda (409), password salah (401), `PUT /auth/me` |
 | Tambah tempat | wajib login (401), validasi nama/koordinat/kategori (400), simpan 201 dengan `sumber=pengguna`, `dibuat_oleh`, `kontributor`, rating 0, muncul di pencarian & urutan terbaru, slug unik berakhiran `-2` |
 | Laporan | kirim laporan `pindah` (201, status `pending`), cegah duplikat (409), akses admin (403 untuk user biasa), verifikasi admin (200) dan alamat/titik tempat ikut berubah |
+| Nama lengkap | angka pada nama ditolak saat daftar dan ubah profil (400) |
+| Galeri & menu | `PUT /tempat` menyimpan `foto_tambahan` dan `menu`, keduanya muncul di detail (200) |
+| Ulasan | `PUT /ulasan/:id` mengubah rating + foto (200), daftar ulasan ikut berubah |
+| Arsip | `PATCH /tempat/:id/arsip` menyembunyikan tempat dari katalog, lalu memulihkannya (200) |
 
 Data uji memakai email unik dan dihapus kembali di akhir, sehingga database
 tidak terisi sampah.
@@ -461,7 +490,7 @@ Alur di atas juga terdokumentasi lewat screenshot `15`–`20` di
 | --- | --- |
 | 1. Persiapan (judul, repo, tooling) | ✅ struktur repo siap; tinggal push ke GitHub |
 | 2. Data (Overpass, 24 tempat, CSV/JSON) | ✅ `scripts/raw-osm.json` + `backend/data/seed.json` |
-| 3. Backend (Express, Supabase, endpoint, CORS, deploy) | ✅ kode + migrasi + 16 uji integrasi (`npm test`), termasuk alur laporan & verifikasi; deploy mengikuti `docs/DEPLOY.md` |
+| 3. Backend (Express, Supabase, endpoint, CORS, deploy) | ✅ kode + migrasi + 20 uji integrasi (`npm test`), termasuk laporan, galeri/menu, edit ulasan, dan arsip; deploy mengikuti `docs/DEPLOY.md` |
 | 7. Laporan tempat & verifikasi admin | ✅ form laporan (tutup/pindah/klaim/menu/lain), panel verifikasi admin, dan penerapan hasil ke data tempat |
 | 4. Frontend PWA (React, router, 6 halaman, Leaflet) | ✅ termasuk login/daftar dan tambah tempat |
 | 5. Fitur PWA (manifest, service worker, HTTPS, Lighthouse) | ✅ siap; jalankan Lighthouse setelah deploy |

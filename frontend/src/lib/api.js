@@ -111,6 +111,13 @@ export const api = {
   deleteTempat(id) {
     return request(`/tempat/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true })
   },
+  arsipkanTempat(id, arsip) {
+    return request(`/tempat/${encodeURIComponent(id)}/arsip`, {
+      method: 'PATCH',
+      body: { arsip },
+      auth: true,
+    })
+  },
   tempatSaya() {
     return request('/tempat/saya', { auth: true })
   },
@@ -135,6 +142,12 @@ export const api = {
       body: data,
       auth: true,
     })
+  },
+  updateUlasan(tempatId, ulasanId, data) {
+    return request(
+      `/tempat/${encodeURIComponent(tempatId)}/ulasan/${encodeURIComponent(ulasanId)}`,
+      { method: 'PUT', body: data, auth: true },
+    )
   },
   deleteUlasan(tempatId, ulasanId) {
     return request(

@@ -302,7 +302,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"demo@rasaatlas.id\",\n  \"password\": \"demo12345\"\n}"
+              "raw": "{\n  \"email\": \"demo@rasaatlas.id\",\n  \"password\": \"admin12345\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
           },
