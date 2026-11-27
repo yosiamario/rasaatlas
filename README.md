@@ -24,15 +24,23 @@ tetap terbuka saat offline.
 - **Laporan tempat**: pengguna masuk bisa melaporkan tempat **tutup permanen**, **pindah
   alamat** (lengkap dengan titik peta baru), **klaim usaha sendiri**, **menu/item baru**,
   atau **informasi lain** — dengan foto bukti opsional.
+- **Kontras dark mode**: teks di atas latar gelap (detail tempat, profil, CTA, badge kategori)
+  tetap berwarna terang saat mode gelap, sehingga tidak hilang.
+- **Status buka terbaca**: pill "Buka Sekarang"/"Sedang Tutup" memakai latar putih solid
+  agar tidak tembus gambar, dan labelnya benar-benar mengikuti bahasa (Inggris: "Open Now"/"Closed").
 - **Nama lengkap valid**: pendaftaran & ubah profil menolak angka/simbol (huruf, spasi,
   tanda hubung, apostrof, dan titik saja), serta kontras teks halaman masuk/daftar di mode gelap
   diperbaiki agar lebih mudah dibaca.
 - **Galeri & menu opsional**: saat menambah/mengedit tempat bisa unggah **sampai 6 foto**
   dan menulis daftar menu; keduanya tampil di halaman detail pada bagian **Galeri & menu**.
+  Foto dikompres dan disimpan sebagai data URL di database, jadi tidak hilang saat server
+  di-restart atau di-deploy ke serverless.
 - **Ulasan lengkap**: ulasan bisa **diedit** (termasuk mengubah rating) dan diberi **foto**;
   tombol Edit muncul pada ulasan milik sendiri (admin juga bisa mengedit).
 - **CRUD kontribusi**: tempat buatan sendiri bisa dilihat, diedit, **diarsipkan/dipulihkan**,
   atau dihapus lewat Profil → Kontribusi Saya. Tempat berarsip tidak tampil di katalog publik.
+  **Admin juga bisa mengarsipkan/memulihkan tempat mana pun** lewat panel Moderasi (tab
+  "Diarsipkan") atau langsung dari halaman detail tempat.
 - **Verifikasi admin**: panel admin menerima laporan, mencocokkannya dengan fakta lapangan
   (tautan Google Maps), lalu memilih tindakan. Hasil verifikasi langsung diterapkan ke data
   tempat: ditandai tutup permanen, alamat/titik diperbarui, menu ditambahkan, atau akun

@@ -242,7 +242,8 @@ export function fotoUrl(path) {
     return path
   }
   if (path.startsWith('/uploads/')) {
-    return `${API_BASE}${path}`
+    // API_BASE bisa berakhir dengan /api di produksi;/path upload dilayani di root API.
+    return `${API_BASE.replace(/\/api$/, '')}${path}`
   }
   return path
 }

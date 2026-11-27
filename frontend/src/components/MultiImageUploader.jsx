@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Camera, Image as ImageIcon, Link as LinkIcon, Loader2, Plus, UploadCloud, X } from 'lucide-react'
-import { api, fotoUrl } from '../lib/api'
+import { fotoUrl } from '../lib/api'
 
 async function kompres(file) {
   return new Promise((resolve, reject) => {
@@ -61,11 +61,12 @@ export default function MultiImageUploader({ value = [], onChange, label = 'Gale
     setBusy(true)
     setError('')
     try {
+      // Simpan gambar sebagai data URL langsung di database agar tidak hilang
+      // saat file server di-restart atau di-deploy ke serverless.
       const dataUrl = await kompres(file)
-      const res = await api.uploadFoto(dataUrl)
-      tambah(res.url)
+      tambah(dataUrl)
     } catch (err) {
-      setError(err.message || 'Gagal mengunggah foto.')
+      setError(err.message || 'Gagal memproses foto.')
     } finally {
       setBusy(false)
       if (inputRef.current) inputRef.current.value = ''

@@ -76,7 +76,7 @@ function validasiTempat(body) {
       const urlFoto = String(item).trim()
       if (!urlFoto) continue
       if (
-        urlFoto.length > 500 ||
+        urlFoto.length > 3_000_000 ||
         (!/^https?:\/\/\S+$/i.test(urlFoto) &&
           !urlFoto.startsWith('data:image/') &&
           !(urlFoto.startsWith('/') && !urlFoto.startsWith('//')))
@@ -99,8 +99,8 @@ function validasiTempat(body) {
   if (jamBuka.length > 100) {
     return { error: 'Jam buka maksimal 100 karakter.' }
   }
-  if (fotoUrl.length > 500) {
-    return { error: 'URL foto maksimal 500 karakter.' }
+  if (fotoUrl.length > 3_000_000) {
+    return { error: 'Foto terlalu besar.' }
   }
   if (
     fotoUrl &&
@@ -162,7 +162,7 @@ function validasiUlasan(body) {
     return { error: 'Komentar ulasan maksimal 500 karakter.' }
   }
   if (
-    fotoUrl.length > 500 ||
+    fotoUrl.length > 3_000_000 ||
     (fotoUrl &&
       !/^https?:\/\/\S+$/i.test(fotoUrl) &&
       !fotoUrl.startsWith('data:image/') &&

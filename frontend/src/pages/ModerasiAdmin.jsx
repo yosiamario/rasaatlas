@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
+  Archive,
   ArrowLeft,
   Check,
   CheckCircle2,
   Clock,
   Edit3,
   ExternalLink,
+  RotateCcw,
   ShieldAlert,
   Trash2,
   X,
@@ -23,6 +25,7 @@ const STATUS_TABS = [
   { key: 'pending', label: 'Menunggu Moderasi' },
   { key: 'approved', label: 'Disetujui' },
   { key: 'rejected', label: 'Ditolak' },
+  { key: 'arsip', label: 'Diarsipkan' },
   { key: 'all', label: 'Semua Status' },
 ]
 
@@ -30,6 +33,7 @@ export default function ModerasiAdmin() {
   const { user } = useAuth()
   const [tab, setTab] = useState('pending')
   const [actingId, setActingId] = useState(null)
+  const [archivingId, setArchivingId] = useState(null)
 
   const { data, loading, error, reload } = useApi(
     () => api.tempatModerasi({ status: tab }),
@@ -75,6 +79,20 @@ export default function ModerasiAdmin() {
     )
     if (alasan === null) return
     ubahStatus(item.id, 'rejected', alasan)
+  }
+
+  const arsipkan = async (item) => {
+    const mauArsip = item.status !== 'arsip'
+    if (mauArsip && !window.confirm(`Arsipkan "${item.nama}"? Tempat tidak akan tampil di katalog publik.`)) return
+    setArchivingId(item.id)
+    try {
+      await api.arsipkanTempat(item.id, mauArsip)
+      reload()
+    } catch (err) {
+      alert(err.message || 'Gagal mengubah status arsip.')
+    } finally {
+      setArchivingId(null)
+    }
   }
 
   const hapusTempat = async (id, nama) => {
@@ -151,6 +169,7 @@ export default function ModerasiAdmin() {
                     {item.status === 'approved' && 'Disetujui'}
                     {item.status === 'rejected' && 'Ditolak'}
                     {item.status === 'pending' && 'Menunggu'}
+                    {item.status === 'arsip' && 'Diarsipkan'}
                   </span>
                 </div>
 
@@ -211,6 +230,19 @@ export default function ModerasiAdmin() {
                       >
                         <Edit3 aria-hidden="true" /> Edit Data
                       </Link>
+                      <button
+                        type="button"
+                        className="btn btn-soft btn-sm"
+                        onClick={() => arsipkan(item)}
+                        disabled={actingId === item.id || archivingId === item.id}
+                        title={item.status === 'arsip' ? 'Pulihkan tempat' : 'Arsipkan tempat'}
+                      >
+                        {item.status === 'arsip' ? (
+                          <><RotateCcw aria-hidden="true" /> Pulihkan</>
+                        ) : (
+                          <><Archive aria-hidden="true" /> Arsipkan</>
+                        )}
+                      </button>
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm danger-text"

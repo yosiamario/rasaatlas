@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 const DICTIONARY = {
   id: {
     // Navigation
+    brand_sub: 'Kuliner Semarang',
     nav_beranda: 'Beranda',
     nav_tempat: 'Tempat',
     nav_kategori: 'Kategori',
@@ -49,6 +50,12 @@ const DICTIONARY = {
     // Status
     buka: 'Buka Sekarang',
     tutup: 'Sedang Tutup',
+    buka_24: 'Buka 24 Jam',
+    buka_singkat: 'Buka',
+    jam_khusus: 'Jam operasional khusus',
+    jam_tidak_diketahui: 'Jam buka tidak diketahui',
+    status_tutup: 'Tutup permanen',
+    status_arsip: 'Diarsipkan',
     status_pending: 'Menunggu Moderasi',
     status_approved: 'Disetujui',
     status_rejected: 'Ditolak',
@@ -72,6 +79,7 @@ const DICTIONARY = {
   },
   en: {
     // Navigation
+    brand_sub: 'Semarang Culinary',
     nav_beranda: 'Home',
     nav_tempat: 'Places',
     nav_kategori: 'Categories',
@@ -118,6 +126,12 @@ const DICTIONARY = {
     // Status
     buka: 'Open Now',
     tutup: 'Closed',
+    buka_24: 'Open 24 Hours',
+    buka_singkat: 'Open',
+    jam_khusus: 'Special hours',
+    jam_tidak_diketahui: 'Opening hours unknown',
+    status_tutup: 'Permanently closed',
+    status_arsip: 'Archived',
     status_pending: 'Pending Moderation',
     status_approved: 'Approved',
     status_rejected: 'Rejected',

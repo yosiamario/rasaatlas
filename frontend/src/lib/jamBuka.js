@@ -21,13 +21,14 @@ function waktuKeMenit(waktuStr) {
  * Evaluasi status buka tempat berdasarkan teks jam_buka
  * @param {string} jamBuka - contoh: "08.00–21.00", "24 jam", "10.00 - 22.00", "Tutup"
  * @param {Date} [waktuUji] - tanggal/jam opsional untuk pengujian
- * @returns {{ isOpen: boolean, label: string, statusClass: 'open' | 'closed' | 'unknown', note: string }}
+ * @returns {{ isOpen: boolean, label: string, labelKey: string, statusClass: 'open' | 'closed' | 'unknown', note: string }}
  */
 export function cekStatusBuka(jamBuka, waktuUji = null) {
   if (!jamBuka || jamBuka.toLowerCase() === 'tidak diketahui') {
     return {
       isOpen: false,
       label: 'Jam buka tidak diketahui',
+      labelKey: 'jam_tidak_diketahui',
       statusClass: 'unknown',
       note: 'Tidak ada informasi jam buka.',
     }
@@ -39,6 +40,7 @@ export function cekStatusBuka(jamBuka, waktuUji = null) {
     return {
       isOpen: true,
       label: 'Buka 24 Jam',
+      labelKey: 'buka_24',
       statusClass: 'open',
       note: 'Selalu buka 24 jam.',
     }
@@ -48,6 +50,7 @@ export function cekStatusBuka(jamBuka, waktuUji = null) {
     return {
       isOpen: false,
       label: 'Sedang Tutup',
+      labelKey: 'tutup',
       statusClass: 'closed',
       note: 'Tutup sementara.',
     }
@@ -64,6 +67,7 @@ export function cekStatusBuka(jamBuka, waktuUji = null) {
     return {
       isOpen: true,
       label: 'Jam operasional khusus',
+      labelKey: 'jam_khusus',
       statusClass: 'unknown',
       note: jamBuka,
     }
@@ -76,6 +80,7 @@ export function cekStatusBuka(jamBuka, waktuUji = null) {
     return {
       isOpen: true,
       label: 'Buka',
+      labelKey: 'buka_singkat',
       statusClass: 'unknown',
       note: jamBuka,
     }
@@ -87,6 +92,7 @@ export function cekStatusBuka(jamBuka, waktuUji = null) {
       return {
         isOpen: true,
         label: 'Buka Sekarang',
+        labelKey: 'buka',
         statusClass: 'open',
         note: `Tutup pukul ${rentangMatch[2].replace(':', '.')}`,
       }
@@ -94,6 +100,7 @@ export function cekStatusBuka(jamBuka, waktuUji = null) {
     return {
       isOpen: false,
       label: 'Sedang Tutup',
+      labelKey: 'tutup',
       statusClass: 'closed',
       note: `Buka pukul ${rentangMatch[1].replace(':', '.')}`,
     }
@@ -104,6 +111,7 @@ export function cekStatusBuka(jamBuka, waktuUji = null) {
     return {
       isOpen: true,
       label: 'Buka Sekarang',
+      labelKey: 'buka',
       statusClass: 'open',
       note: `Tutup pukul ${rentangMatch[2].replace(':', '.')}`,
     }
@@ -112,6 +120,7 @@ export function cekStatusBuka(jamBuka, waktuUji = null) {
   return {
     isOpen: false,
     label: 'Sedang Tutup',
+    labelKey: 'tutup',
     statusClass: 'closed',
     note: `Buka pukul ${rentangMatch[1].replace(':', '.')}`,
   }

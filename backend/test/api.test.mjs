@@ -390,7 +390,9 @@ describe('RasaAtlas API', { skip: !adaDatabase && 'DATABASE_URL belum diset' }, 
 
   test('tempat bisa menyimpan galeri foto dan daftar menu opsional', async () => {
     const menu = 'Soto ayam\nSate telur puyuh\nEs teh manis'
-    const galeri = ['/images/tempat/nasi-ayam.jpg', '/images/tempat/pizza.jpg']
+    const dataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=='
+    const galeri = ['/images/tempat/nasi-ayam.jpg', '/images/tempat/pizza.jpg', dataUrl]
     const update = await panggil(`/tempat/${tempatId}`, {
       method: 'PUT',
       bearer: token,

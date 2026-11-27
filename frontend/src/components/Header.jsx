@@ -35,7 +35,7 @@ export default function Header() {
           />
           <span className="brand-text">
             <span className="brand-name">RasaAtlas</span>
-            <span className="brand-sub">Kuliner Semarang</span>
+            <span className="brand-sub">{t('brand_sub', 'Kuliner Semarang')}</span>
           </span>
         </Link>
 

@@ -4,9 +4,11 @@ import { fotoUrl } from '../lib/api'
 import { formatHargaSingkat, formatRating } from '../lib/format'
 import { cekStatusBuka } from '../lib/jamBuka'
 import { useFavorites } from '../context/FavoritesContext'
+import { useTranslation } from '../context/I18nContext'
 
 export default function TempatCard({ tempat, priority = false, distance = null }) {
   const { isFavorite, toggleFavorite } = useFavorites()
+  const { t } = useTranslation()
   const favorit = isFavorite(tempat.id)
   const statusBuka = cekStatusBuka(tempat.jam_buka)
 
@@ -37,7 +39,7 @@ export default function TempatCard({ tempat, priority = false, distance = null }
         </span>
 
         {tempat.status === 'tutup' && (
-          <span className="place-closed-tag">Tutup permanen</span>
+          <span className="place-closed-tag">{t('status_tutup', 'Tutup permanen')}</span>
         )}
 
         {/* Tombol Favorit / Bookmark */}
@@ -74,7 +76,9 @@ export default function TempatCard({ tempat, priority = false, distance = null }
             title={statusBuka.note}
           >
             <span className="status-dot" />
-            {tempat.status === 'tutup' ? 'Tutup permanen' : statusBuka.label}
+            {tempat.status === 'tutup'
+              ? t('status_tutup', 'Tutup permanen')
+              : t(statusBuka.labelKey, statusBuka.label)}
           </span>
         </div>
 

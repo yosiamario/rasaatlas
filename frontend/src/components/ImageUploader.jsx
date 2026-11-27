@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Camera, Image as ImageIcon, Link as LinkIcon, Loader2, UploadCloud, X } from 'lucide-react'
-import { api, fotoUrl } from '../lib/api'
+import { fotoUrl } from '../lib/api'
 
 /**
  * Kompres gambar di sisi klien menggunakan Canvas agar cepat diunggah
@@ -57,22 +57,12 @@ export default function ImageUploader({ value, onChange, label = 'Foto Tempat' }
 
     setUploading(true)
     try {
-      // 1. Kompres gambar
+      // Kompres lalu simpan sebagai data URL di database. File di server bisa hilang
+      // saat restart/deploy, sedangkan data URL ikut tersimpan bersama data tempat.
       const compressedDataUrl = await compressImage(file)
-
-      // Jika offline, simpan langsung data URI agar tetap tampil dan bisa diantrekan
-      if (!navigator.onLine) {
-        onChange(compressedDataUrl)
-        setUploading(false)
-        return
-      }
-
-      // 2. Unggah ke backend
-      const res = await api.uploadFoto(compressedDataUrl)
-      onChange(res.url)
+      onChange(compressedDataUrl)
     } catch (err) {
-      console.warn('[ImageUploader] upload gagal, fallback ke data URL lokal:', err)
-      // Fallback ke data URL langsung bila endpoint gagal
+      console.warn('[ImageUploader] kompresi gagal, pakai data URL asli:', err)
       const reader = new FileReader()
       reader.onload = () => onChange(reader.result)
       reader.readAsDataURL(file)

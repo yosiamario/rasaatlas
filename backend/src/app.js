@@ -44,7 +44,7 @@ app.use(
 app.use(express.json({ limit: '10mb' }))
 
 // Sajikan file statis folder uploads
-app.use('/uploads', express.static(UPLOADS_DIR))
+app.use(['/uploads', '/api/uploads'], express.static(UPLOADS_DIR))
 
 app.use((req, _res, next) => {
   if (req.path !== '/health') {

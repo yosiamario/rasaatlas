@@ -15,6 +15,7 @@ import {
   Images,
   MapPin,
   Navigation,
+  RotateCcw,
   Share2,
   Star,
   Trash2,
@@ -26,6 +27,7 @@ import { api, fotoUrl } from '../lib/api'
 import { useApi } from '../hooks/useApi'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
+import { useTranslation } from '../context/I18nContext'
 import { formatRupiah, formatRating } from '../lib/format'
 import { cekStatusBuka } from '../lib/jamBuka'
 import { ErrorState } from '../components/States'
@@ -38,9 +40,11 @@ export default function TempatDetail() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { isFavorite, toggleFavorite } = useFavorites()
+  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const [copied, setCopied] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [archiving, setArchiving] = useState(false)
 
   const baru = searchParams.get('baru') === '1'
   const { data, loading, error, reload } = useApi(() => api.tempatDetail(id), [id])
@@ -97,6 +101,20 @@ export default function TempatDetail() {
     } catch (err) {
       alert(err.message || 'Gagal menghapus tempat.')
       setDeleting(false)
+    }
+  }
+
+  const arsipkanTempat = async () => {
+    const mauArsip = tempat.status !== 'arsip'
+    if (mauArsip && !window.confirm(`Arsipkan ${tempat.nama}? Tempat tidak tampil di katalog publik.`)) return
+    setArchiving(true)
+    try {
+      await api.arsipkanTempat(tempat.id, mauArsip)
+      reload()
+    } catch (err) {
+      alert(err.message || 'Gagal mengubah status arsip.')
+    } finally {
+      setArchiving(false)
     }
   }
 
@@ -159,6 +177,21 @@ export default function TempatDetail() {
               <Link to={`/tempat/${tempat.slug || tempat.id}/edit`} className="btn btn-soft btn-sm">
                 <Edit3 aria-hidden="true" /> Edit Data
               </Link>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className="btn btn-soft btn-sm"
+                  onClick={arsipkanTempat}
+                  disabled={archiving}
+                  title={tempat.status === 'arsip' ? 'Pulihkan tempat' : 'Arsipkan tempat'}
+                >
+                  {tempat.status === 'arsip' ? (
+                    <><RotateCcw aria-hidden="true" /> Pulihkan</>
+                  ) : (
+                    <><Archive aria-hidden="true" /> Arsipkan</>
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-ghost btn-sm danger-text"
@@ -209,7 +242,7 @@ export default function TempatDetail() {
           <div className="moderasi-banner rejected" role="status">
             <AlertTriangle aria-hidden="true" />
             <div>
-              <strong>Tempat tutup permanen</strong>
+              <strong>{t('status_tutup', 'Tutup permanen')}</strong>
               <span>
                 Laporan ini sudah diverifikasi pengelola sesuai fakta lapangan. Tempat ini tidak
                 beroperasi lagi — cek tempat serupa di bawah untuk alternatif.
@@ -222,7 +255,7 @@ export default function TempatDetail() {
           <div className="moderasi-banner pending" role="status">
             <Archive aria-hidden="true" />
             <div>
-              <strong>Tempat diarsipkan</strong>
+              <strong>{t('status_arsip', 'Diarsipkan')}</strong>
               <span>
                 Kontribusi ini tidak tampil di katalog publik. Pemilik bisa memulihkannya lewat
                 Profil → Kontribusi Saya.
@@ -242,7 +275,9 @@ export default function TempatDetail() {
               {/* Status Buka Sekarang */}
               <span className={`status-pill ${tempat.status === 'tutup' ? 'closed' : statusBuka.statusClass}`}>
                 <span className="status-dot" />
-                {tempat.status === 'tutup' ? 'Tutup permanen' : statusBuka.label}
+                {tempat.status === 'tutup'
+                  ? t('status_tutup', 'Tutup permanen')
+                  : t(statusBuka.labelKey, statusBuka.label)}
               </span>
 
               {tempat.rating > 0 ? (
